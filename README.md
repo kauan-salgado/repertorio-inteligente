@@ -43,6 +43,16 @@ Pontuação de cada emenda:
 
 Precisa de Java 21 ou mais novo, Maven e Docker.
 
+**Jeito rápido (macOS):** um comando liga o Docker e o banco e sobe o site em <http://localhost:8090>.
+Na primeira vez ele cria o banco com as músicas de exemplo e guarda a senha local no arquivo `.env`,
+que não vai para o GitHub.
+
+```bash
+./abrir.sh
+```
+
+**Passo a passo manual:**
+
 1. Escolha uma senha para o banco local e guarde numa variável (ela não fica em nenhum arquivo):
 
    ```bash
