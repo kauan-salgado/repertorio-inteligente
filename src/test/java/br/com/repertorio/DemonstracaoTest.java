@@ -80,6 +80,27 @@ class DemonstracaoTest {
         assertTrue(folha.contains("mesmo tom (G)"));
     }
 
+    @Test
+    void acervoExportadoVoltaIgualQuandoLido() {
+        List<Musica> acervo = List.of(
+                new Musica(1, "Pingo D'Água", "Dupla", Tom.ler("Am").orElseThrow(), "modão", 80,
+                        LeitorDeCifra.extrairAcordes("Am Dm E Am")),
+                new Musica(2, "Sem Cifra", "", Tom.ler("G").orElseThrow(), "", 0, List.of()));
+
+        List<Musica> lidas = CargaDeMusicas.ler(ExportadorDeAcervo.emSql(acervo));
+
+        assertEquals(2, lidas.size());
+        assertEquals("Pingo D'Água", lidas.get(0).titulo());
+        assertEquals("Am Dm E Am", lidas.get(0).textoDaProgressao());
+        assertEquals("modão", lidas.get(0).ritmo());
+        assertTrue(lidas.get(1).progressao().isEmpty());
+    }
+
+    @Test
+    void exportarAcervoVazioAvisaOErro() {
+        assertThrows(IllegalArgumentException.class, () -> ExportadorDeAcervo.emSql(List.of()));
+    }
+
     private static Musica musica(String titulo) {
         return new Musica(0, titulo, "", Tom.ler("C").orElseThrow(), "", 0, List.of());
     }

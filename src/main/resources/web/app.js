@@ -223,7 +223,8 @@ async function salvarMusica() {
     elementos.formCadastro.reset();
     elementos.resultadoAnalise.textContent = 'O tom detectado aparece aqui para você conferir.';
     await carregarAcervo();
-    avisar(`“${salva.titulo}” salva no tom ${salva.tom}, sequência ${salva.progressao}.`);
+    const acao = salva.atualizada ? 'já estava no acervo e foi atualizada' : 'salva';
+    avisar(`“${salva.titulo}” ${acao}: tom ${salva.tom}, sequência ${salva.progressao}.`);
 }
 
 elementos.botaoAnalisar.addEventListener('click', () => tentar(analisarCifra));

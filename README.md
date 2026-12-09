@@ -48,12 +48,12 @@ Pontuação de cada emenda:
 | HTML e CSS | `src/main/resources/web/index.html` e `estilo.css` |
 | Bootstrap | Grid de colunas, formulários, Toast (avisos), Modal (confirmar exclusão) e Dropdown (baixar folha) |
 | JavaScript | `app.js`: busca os dados na API com `fetch`, monta a lista e controla os componentes do Bootstrap |
-| Testes | 44 testes automatizados com JUnit |
+| Testes | 49 testes automatizados com JUnit |
 
 ## Versão na internet (demonstração)
 
 O site pode ser publicado no [Render](https://render.com) direto deste repositório, sem instalar nada
-em outro computador. Nessa versão não há MySQL: o programa carrega na memória as 99 músicas reais
+em outro computador. Nessa versão não há MySQL: o programa carrega na memória as músicas reais
 do script `banco/repertorio-show-sertanejo.sql`. As músicas inventadas de `banco/exemplos.sql` ficam de fora:
 por terem acordes, ritmo e andamento cadastrados, elas sempre pontuariam mais que as reais, que só têm o tom.
 Cadastros e exclusões feitos lá valem até o servidor reiniciar; depois o acervo volta ao original.
@@ -131,13 +131,27 @@ bloqueia leitura automática por link, então a cópia é feita pela própria pe
 
 ## Repertório real de base
 
-`banco/repertorio-show-sertanejo.sql` traz 99 músicas de um show de sertanejo, com o tom de
+`banco/repertorio-show-sertanejo.sql` traz as músicas de um show de sertanejo, com o tom de
 cada uma, tiradas da lista do show. A lista só informa o tom; a sequência de acordes
 entra quando a cifra da música é colada no programa. Para carregar no banco já criado:
 
 ```bash
 docker exec -i -e MYSQL_PWD="$REPERTORIO_DB_SENHA" repertorio-mysql mysql -urepertorio --default-character-set=utf8mb4 repertorio < banco/repertorio-show-sertanejo.sql
 ```
+
+### Como completar as cifras
+
+1. Abra o site no computador (`./abrir.sh`) e cole a página da cifra de uma música que já está no acervo.
+   O programa reconhece o título (sem contar acento nem maiúscula), **atualiza** a música em vez de duplicar
+   e leva os acordes para o tom em que ela é tocada no show. Ritmo e andamento vazios não apagam os que já existem.
+2. Depois de colar as cifras, exporte o acervo para o script:
+
+   ```bash
+   ./abrir.sh exportar
+   ```
+
+3. Envie o script para o GitHub e republique no Render ("Manual Deploy"): a versão online passa a emendar
+   também pela sequência de acordes.
 
 ## Limites conhecidos
 

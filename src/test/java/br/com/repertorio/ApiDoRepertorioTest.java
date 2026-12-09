@@ -4,44 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ApiDoRepertorioTest {
 
-    /** Guarda as músicas na memória, para testar sem banco de dados. */
-    private static final class RepositorioEmMemoria implements MusicaRepository {
+    private static final int LIMITE = 100;
 
-        private final List<Musica> guardadas = new ArrayList<>();
-        private long proximoId = 1;
-
-        @Override
-        public Musica salvar(Musica musica) {
-            Musica salva = musica.comId(proximoId++);
-            guardadas.add(salva);
-            return salva;
-        }
-
-        @Override
-        public List<Musica> listar() {
-            return List.copyOf(guardadas);
-        }
-
-        @Override
-        public Optional<Musica> buscarPorId(long id) {
-            return guardadas.stream().filter(musica -> musica.id() == id).findFirst();
-        }
-
-        @Override
-        public boolean excluir(long id) {
-            return guardadas.removeIf(musica -> musica.id() == id);
-        }
-    }
-
-    private final ApiDoRepertorio api = new ApiDoRepertorio(new RepositorioEmMemoria());
+    /** Sem banco de dados: o mesmo repositório em memória da versão de demonstração. */
+    private final ApiDoRepertorio api = new ApiDoRepertorio(new MusicaRepositoryEmMemoria(List.of(), LIMITE));
 
     private String cadastrar(String titulo, String cifra) {
         return api.cadastrar(Map.of("titulo", titulo, "cifra", cifra));
@@ -125,6 +97,40 @@ class ApiDoRepertorioTest {
 
         assertTrue(resposta.contains("Segunda"));
         assertTrue(!resposta.contains("Primeira"));
+    }
+
+    @Test
+    void colarCifraDeMusicaQueJaExisteAtualizaEmVezDeDuplicar() {
+        MusicaRepositoryEmMemoria repositorio = new MusicaRepositoryEmMemoria(
+                List.of(new Musica(0, "Pra Não Pensar em Você", "", Tom.ler("A").orElseThrow(), "", 0, List.of())), 10);
+        ApiDoRepertorio apiComAcervo = new ApiDoRepertorio(repositorio);
+        String pagina = "Pra Nao Pensar Em Voce\nDupla Inventada\nTom: G\nG  D  Em  C\nlinha de letra inventada\n";
+
+        String resposta = apiComAcervo.cadastrar(Map.of("cifra", pagina));
+
+        assertEquals(1, repositorio.listar().size());
+        assertTrue(resposta.contains("\"atualizada\":true"));
+        assertTrue(resposta.contains("\"tom\":\"A\""), "continua no tom do show");
+        assertTrue(resposta.contains("\"progressao\":\"A E F#m D\""), "acordes levados de G para A");
+        assertTrue(resposta.contains("\"artista\":\"Dupla Inventada\""));
+    }
+
+    @Test
+    void atualizarMantemORitmoQuandoNaoVemPreenchido() {
+        MusicaRepositoryEmMemoria repositorio = new MusicaRepositoryEmMemoria(
+                List.of(new Musica(0, "Boate Azul", "", Tom.ler("Am").orElseThrow(), "modão", 80, List.of())), 10);
+
+        new ApiDoRepertorio(repositorio).cadastrar(Map.of("titulo", "boate azul", "cifra", "Am Dm E Am"));
+
+        Musica atualizada = repositorio.buscarPorId(1).orElseThrow();
+        assertEquals("modão", atualizada.ritmo());
+        assertEquals(80, atualizada.bpm());
+        assertEquals("Am Dm E Am", atualizada.textoDaProgressao());
+    }
+
+    @Test
+    void cadastrarMusicaNovaRespondeQueNaoFoiAtualizacao() {
+        assertTrue(cadastrar("Inédita", "G D Em C").contains("\"atualizada\":false"));
     }
 
     @Test

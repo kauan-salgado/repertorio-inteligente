@@ -1,9 +1,12 @@
 package br.com.repertorio;
 
+import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** O que a página pede ao programa. Recebe textos simples e devolve JSON. */
@@ -43,16 +46,55 @@ public final class ApiDoRepertorio {
     }
 
     /** Campos esperados: titulo, artista, cifra, tom (vazio = detectar), ritmo e bpm. */
+    /**
+     * Cadastra a música. Se já existe uma com o mesmo título (sem contar acento nem maiúscula),
+     * ela é atualizada: a cifra entra no lugar e os acordes vão para o tom em que ela é tocada no show.
+     */
     public String cadastrar(Map<String, String> campos) {
         LeitorDePaginaDeCifra.Pagina pagina = paginaDa(campos.getOrDefault("cifra", ""));
         String titulo = limitado(informadoOu(campos.get("titulo"), pagina.titulo()), TAMANHO_MAXIMO_DO_NOME, "título");
         String artista = limitado(informadoOu(campos.get("artista"), pagina.artista()), TAMANHO_MAXIMO_DO_NOME, "artista");
         String ritmo = limitado(campos.getOrDefault("ritmo", ""), TAMANHO_MAXIMO_DO_RITMO, "ritmo");
-        List<Acorde> acordes = pagina.acordes();
-        Tom tom = tomInformadoOuDetectado(campos.getOrDefault("tom", ""), pagina);
+        String tomDigitado = campos.getOrDefault("tom", "");
         int bpm = lerBpm(campos.getOrDefault("bpm", ""));
-        Musica nova = new Musica(0, titulo, artista, tom, ritmo, bpm, Harmonia.trechoPrincipal(acordes));
-        return musicaEmJson(musicas.salvar(nova));
+        Optional<Musica> existente = mesmoTitulo(titulo);
+        if (existente.isPresent()) {
+            return atualizarCom(existente.get(), pagina, artista, ritmo, tomDigitado, bpm);
+        }
+        Tom tom = tomInformadoOuDetectado(tomDigitado, pagina);
+        Musica nova = new Musica(0, titulo, artista, tom, ritmo, bpm, Harmonia.trechoPrincipal(pagina.acordes()));
+        return musicaEmJson(musicas.salvar(nova), false);
+    }
+
+    /** O que não veio preenchido continua como estava; os acordes da cifra vão para o tom do show. */
+    private String atualizarCom(Musica antiga, LeitorDePaginaDeCifra.Pagina pagina,
+                                String artista, String ritmo, String tomDigitado, int bpm) {
+        Tom tomDaCifra = pagina.tom().orElseGet(() -> Harmonia.detectarTom(pagina.acordes()));
+        Tom tomDoShow = tomDigitado.isBlank() ? antiga.tom() : tomInformadoOuDetectado(tomDigitado, pagina);
+        int semitons = tomDoShow.tonicaDoMaiorRelativo() - tomDaCifra.tonicaDoMaiorRelativo();
+        List<Acorde> noTomDoShow = Harmonia.transpor(Harmonia.trechoPrincipal(pagina.acordes()), semitons);
+        Musica atualizada = new Musica(antiga.id(), antiga.titulo(),
+                artista.isBlank() ? antiga.artista() : artista,
+                tomDoShow,
+                ritmo.isBlank() ? antiga.ritmo() : ritmo,
+                bpm == 0 ? antiga.bpm() : bpm,
+                noTomDoShow);
+        musicas.atualizar(atualizada);
+        return musicaEmJson(atualizada, true);
+    }
+
+    private Optional<Musica> mesmoTitulo(String titulo) {
+        String procurado = semAcentoNemMaiuscula(titulo);
+        return musicas.listar().stream()
+                .filter(musica -> semAcentoNemMaiuscula(musica.titulo()).equals(procurado))
+                .findFirst();
+    }
+
+    private static String semAcentoNemMaiuscula(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .toLowerCase(Locale.ROOT)
+                .strip();
     }
 
     public String excluir(long id) {
@@ -140,6 +182,12 @@ public final class ApiDoRepertorio {
                     "O campo " + nomeDoCampo + " aceita até " + tamanhoMaximo + " letras.");
         }
         return texto.strip();
+    }
+
+    /** Resposta do cadastro: a música e se ela já existia (e foi atualizada). */
+    private static String musicaEmJson(Musica musica, boolean atualizada) {
+        String json = musicaEmJson(musica);
+        return json.substring(0, json.length() - 1) + ",\"atualizada\":" + atualizada + "}";
     }
 
     private static String musicaEmJson(Musica musica) {

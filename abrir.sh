@@ -2,6 +2,7 @@
 # Abre o Repertório Inteligente: liga o Docker e o banco, e sobe o site em http://localhost:8090.
 # Uso: ./abrir.sh            (site)
 #      ./abrir.sh terminal   (menu de terminal)
+#      ./abrir.sh exportar   (grava o acervo, com as cifras coladas, em banco/repertorio-show-sertanejo.sql)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -51,7 +52,7 @@ for _ in $(seq 1 "$ESPERA_MAXIMA"); do
 done
 banco_respondeu || { echo "O banco não respondeu. Se a senha do arquivo .env mudou, veja o README."; exit 1; }
 
-if [ "${1:-}" = "terminal" ]; then
-    exec mvn -q -B compile exec:java -Dexec.args=terminal
-fi
+case "${1:-}" in
+    terminal|exportar) exec mvn -q -B compile exec:java -Dexec.args="$1" ;;
+esac
 exec mvn -q -B compile exec:java

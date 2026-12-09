@@ -53,6 +53,15 @@ public final class MusicaRepositoryEmMemoria implements MusicaRepository {
     }
 
     @Override
+    public synchronized boolean atualizar(Musica musica) {
+        if (!musicas.containsKey(musica.id())) {
+            return false;
+        }
+        musicas.put(musica.id(), musica);
+        return true;
+    }
+
+    @Override
     public synchronized boolean excluir(long id) {
         return musicas.remove(id) != null;
     }

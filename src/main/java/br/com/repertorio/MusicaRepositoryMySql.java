@@ -19,6 +19,8 @@ public final class MusicaRepositoryMySql implements MusicaRepository {
             "INSERT INTO musicas (titulo, artista, tom, ritmo, bpm, progressao) VALUES (?, ?, ?, ?, ?, ?)";
     private static final String LISTAR = "SELECT " + COLUNAS + " FROM musicas ORDER BY titulo";
     private static final String BUSCAR = "SELECT " + COLUNAS + " FROM musicas WHERE id = ?";
+    private static final String ATUALIZAR =
+            "UPDATE musicas SET titulo = ?, artista = ?, tom = ?, ritmo = ?, bpm = ?, progressao = ? WHERE id = ?";
     private static final String EXCLUIR = "DELETE FROM musicas WHERE id = ?";
 
     private final String url;
@@ -36,12 +38,7 @@ public final class MusicaRepositoryMySql implements MusicaRepository {
     public Musica salvar(Musica musica) {
         try (Connection conexao = conectar();
              PreparedStatement comando = conexao.prepareStatement(INSERIR, Statement.RETURN_GENERATED_KEYS)) {
-            comando.setString(1, musica.titulo());
-            comando.setString(2, musica.artista());
-            comando.setString(3, musica.tom().nome());
-            comando.setString(4, musica.ritmo());
-            comando.setInt(5, musica.bpm());
-            comando.setString(6, musica.textoDaProgressao());
+            preencherCampos(comando, musica);
             comando.executeUpdate();
             try (ResultSet chaves = comando.getGeneratedKeys()) {
                 chaves.next();
@@ -78,6 +75,28 @@ public final class MusicaRepositoryMySql implements MusicaRepository {
         } catch (SQLException erro) {
             throw new BancoIndisponivelException("Não foi possível buscar a música.", erro);
         }
+    }
+
+    @Override
+    public boolean atualizar(Musica musica) {
+        try (Connection conexao = conectar();
+             PreparedStatement comando = conexao.prepareStatement(ATUALIZAR)) {
+            preencherCampos(comando, musica);
+            comando.setLong(7, musica.id());
+            return comando.executeUpdate() > 0;
+        } catch (SQLException erro) {
+            throw new BancoIndisponivelException("Não foi possível atualizar a música.", erro);
+        }
+    }
+
+    /** Os seis primeiros "?" do INSERT e do UPDATE, na mesma ordem. */
+    private static void preencherCampos(PreparedStatement comando, Musica musica) throws SQLException {
+        comando.setString(1, musica.titulo());
+        comando.setString(2, musica.artista());
+        comando.setString(3, musica.tom().nome());
+        comando.setString(4, musica.ritmo());
+        comando.setInt(5, musica.bpm());
+        comando.setString(6, musica.textoDaProgressao());
     }
 
     @Override

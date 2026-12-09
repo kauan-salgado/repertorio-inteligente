@@ -13,6 +13,9 @@ public interface MusicaRepository {
 
     Optional<Musica> buscarPorId(long id);
 
+    /** Troca os dados da música que tem o mesmo número; devolve falso se ela não existe. */
+    boolean atualizar(Musica musica);
+
     /** Devolve verdadeiro quando a música existia e foi apagada. */
     boolean excluir(long id);
 }

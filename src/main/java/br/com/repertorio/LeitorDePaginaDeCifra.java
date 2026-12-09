@@ -41,7 +41,7 @@ public final class LeitorDePaginaDeCifra {
         List<Acorde> acordes = LeitorDeCifra.extrairAcordes(texto.substring(linhaDoTom.end()));
         Optional<Tom> forma = formaDosAcordes(linhaDoTom.group(2));
         if (tom.isPresent() && forma.isPresent()) {
-            acordes = transpor(acordes, tom.get().tonica() - forma.get().tonica());
+            acordes = Harmonia.transpor(acordes, tom.get().tonica() - forma.get().tonica());
         }
         String[] nomes = nomesDoLink(texto)
                 .orElseGet(() -> nomesDoCabecalho(texto.substring(0, linhaDoTom.start())));
@@ -54,12 +54,6 @@ public final class LeitorDePaginaDeCifra {
         return forma.find() ? Tom.ler(forma.group(1)) : Optional.empty();
     }
 
-    private static List<Acorde> transpor(List<Acorde> acordes, int semitons) {
-        return acordes.stream()
-                .map(acorde -> new Acorde(
-                        Math.floorMod(acorde.fundamental() + semitons, Acorde.NOTAS_NA_OITAVA), acorde.menor()))
-                .toList();
-    }
 
     /** Endereço como cifraclub.com.br/nome-do-artista/nome-da-musica/ vira {título, artista}. */
     private static Optional<String[]> nomesDoLink(String texto) {

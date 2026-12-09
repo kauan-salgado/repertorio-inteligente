@@ -20,6 +20,8 @@ public final class App {
     private static final List<String> SCRIPTS_DE_DEMONSTRACAO = List.of("/banco/repertorio-show-sertanejo.sql");
     private static final int LIMITE_DA_DEMONSTRACAO = 500;
     private static final String ARQUIVO_DA_FOLHA = "folha-do-show.txt";
+    private static final String MODO_EXPORTAR = "exportar";
+    private static final String ARQUIVO_DO_ACERVO = "banco/repertorio-show-sertanejo.sql";
     private static final String FIM_DA_CIFRA = ".";
     private static final int SUGESTOES_DE_EMENDA = 5;
 
@@ -43,6 +45,10 @@ public final class App {
             return;
         }
         MusicaRepository repositorio = escolhido.get();
+        if (args.length > 0 && args[0].equals(MODO_EXPORTAR)) {
+            exportar(repositorio);
+            return;
+        }
         boolean pediuTerminal = args.length > 0 && args[0].equals(MODO_TERMINAL);
         if (pediuTerminal) {
             try (Scanner teclado = new Scanner(System.in)) {
@@ -51,6 +57,18 @@ public final class App {
             return;
         }
         abrirSite(repositorio);
+    }
+
+    /** Leva o acervo do MySQL, com as cifras coladas, para o script que a versão online carrega. */
+    private static void exportar(MusicaRepository repositorio) {
+        try {
+            List<Musica> acervo = repositorio.listar();
+            Path salvo = ExportadorDeAcervo.salvar(acervo, Path.of(ARQUIVO_DO_ACERVO));
+            long comAcordes = acervo.stream().filter(musica -> !musica.progressao().isEmpty()).count();
+            System.out.println(acervo.size() + " músicas exportadas (" + comAcordes + " com acordes) para " + salvo);
+        } catch (IOException erro) {
+            System.out.println("Não foi possível gravar " + ARQUIVO_DO_ACERVO + ": " + erro.getMessage());
+        }
     }
 
     private static Optional<MusicaRepository> repositorioMySql() {
