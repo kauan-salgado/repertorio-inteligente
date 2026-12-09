@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Repertório Inteligente</title>
+    <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+    <header class="topo">
+        <p class="topo-selo">Projeto final · Curso de Java</p>
+        <h1>Repertório <em>Inteligente</em></h1>
+        <p class="topo-frase">Escolha a música de abertura. O programa emenda o resto pelo tom,
+            pela sequência de acordes, pelo ritmo e pelo andamento.</p>
+    </header>
+
+    <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
+
+    <main class="palco">
+        <section class="acervo" aria-labelledby="titulo-acervo">
+            <h2 id="titulo-acervo">Acervo</h2>
+            <p class="dica" id="contagem-acervo">Carregando as músicas…</p>
+            <ul id="lista-acervo" class="lista-acervo"></ul>
+
+            <details class="cadastro">
+                <summary>Cadastrar música pela cifra</summary>
+                <form id="form-cadastro" class="cadastro-form">
+                    <p class="dica campo-largo">Abra a música no Cifra Club, selecione tudo (Cmd+A), copie (Cmd+C)
+                        e cole aqui. O título, o artista e o tom são preenchidos sozinhos.</p>
+                    <label class="campo-largo">Página copiada ou só a cifra (a letra é ignorada e não é guardada)
+                        <textarea name="cifra" rows="7" required spellcheck="false"
+                            placeholder="G        D&#10;linha da letra&#10;Em       C"></textarea>
+                    </label>
+                    <label>Título
+                        <input name="titulo" required maxlength="150" autocomplete="off">
+                    </label>
+                    <label>Artista
+                        <input name="artista" maxlength="150" autocomplete="off">
+                    </label>
+                    <div class="campo-largo analise">
+                        <button type="button" id="botao-analisar" class="botao-leve">Analisar cifra</button>
+                        <p id="resultado-analise" class="dica">O tom detectado aparece aqui para você conferir.</p>
+                    </div>
+                    <label>Tom (vazio = detectar)
+                        <input name="tom" maxlength="4" autocomplete="off" placeholder="G, Em, Bb…">
+                    </label>
+                    <label>Ritmo
+                        <input name="ritmo" maxlength="40" autocomplete="off" placeholder="xote, vaneira…">
+                    </label>
+                    <label>Andamento (bpm)
+                        <input name="bpm" type="number" min="0" max="400">
+                    </label>
+                    <button type="submit" class="botao-forte">Salvar música</button>
+                </form>
+            </details>
+        </section>
+
+        <section class="folha" aria-labelledby="titulo-folha">
+            <h2 id="titulo-folha">Folha do show</h2>
+            <form id="form-repertorio" class="folha-controle">
+                <label>Abertura
+                    <select id="abertura" required></select>
+                </label>
+                <label>Músicas
+                    <input id="quantidade" type="number" min="1" max="100" value="6" required>
+                </label>
+                <button type="submit" class="botao-forte">Sugerir repertório</button>
+            </form>
+            <p id="folha-vazia" class="dica">Escolha a abertura e peça a sugestão. Cada música vem com o motivo da emenda.</p>
+            <ol id="lista-folha" class="lista-folha"></ol>
+        </section>
+    </main>
+
+    <script src="/app.js" defer></script>
+</body>
+</html>

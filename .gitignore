@@ -1,0 +1,12 @@
+# Arquivos compilados pelo Maven
+target/
+
+# Sistema e editores
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Configuração local e segredos nunca entram no repositório
+.env
+.claude/
