@@ -2,6 +2,9 @@
 
 Projeto final do curso de Desenvolvimento Java (Senai) — Kauan Derick Narcizo Salgado.
 
+**Abrir o site:** <https://repertorio-inteligente.onrender.com>
+(no plano gratuito o servidor dorme sem uso; o primeiro acesso pode levar cerca de um minuto).
+
 ![Tela do Repertório Inteligente: acervo à esquerda e folha do show sugerida à direita](docs/tela.jpg)
 
 ## O problema
