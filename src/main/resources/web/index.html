@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Repertório Inteligente</title>
+    <!-- Bootstrap 5 vem do próprio servidor Java (dependência do Maven); o estilo.css dá a cara de cartaz. -->
+    <link rel="stylesheet" href="/vendor/bootstrap.min.css">
     <link rel="stylesheet" href="/estilo.css">
 </head>
 <body>
@@ -14,10 +16,19 @@
             pela sequência de acordes, pelo ritmo e pelo andamento.</p>
     </header>
 
-    <p id="aviso" class="aviso" role="status" aria-live="polite" hidden></p>
+    <!-- Toast do Bootstrap: avisos que somem sozinhos. -->
+    <div class="toast-container position-fixed top-0 start-50 translate-middle-x p-3">
+        <div id="aviso" class="toast aviso" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="6000">
+            <div class="d-flex">
+                <p id="aviso-texto" class="toast-body m-0"></p>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Fechar"></button>
+            </div>
+        </div>
+    </div>
 
-    <main class="palco">
-        <section class="acervo" aria-labelledby="titulo-acervo">
+    <!-- Grid do Bootstrap: acervo à esquerda e folha do show à direita; em tela pequena, uma embaixo da outra. -->
+    <main class="row g-5 align-items-start">
+        <section class="acervo col-lg-5" aria-labelledby="titulo-acervo">
             <h2 id="titulo-acervo">Acervo</h2>
             <p class="dica" id="contagem-acervo">Carregando as músicas…</p>
             <ul id="lista-acervo" class="lista-acervo"></ul>
@@ -25,52 +36,83 @@
             <details class="cadastro">
                 <summary>Cadastrar música pela cifra</summary>
                 <form id="form-cadastro" class="cadastro-form">
-                    <p class="dica campo-largo">Abra a música no Cifra Club, selecione tudo (Cmd+A), copie (Cmd+C)
-                        e cole aqui. O título, o artista e o tom são preenchidos sozinhos.</p>
+                    <p class="dica campo-largo">Abra a música no Cifra Club, selecione tudo (Ctrl+A ou Cmd+A),
+                        copie e cole aqui. O título, o artista e o tom são preenchidos sozinhos.</p>
                     <label class="campo-largo">Página copiada ou só a cifra (a letra é ignorada e não é guardada)
-                        <textarea name="cifra" rows="7" required spellcheck="false"
+                        <textarea name="cifra" class="form-control" rows="7" required spellcheck="false"
                             placeholder="G        D&#10;linha da letra&#10;Em       C"></textarea>
                     </label>
                     <label>Título
-                        <input name="titulo" required maxlength="150" autocomplete="off">
+                        <input name="titulo" class="form-control" required maxlength="150" autocomplete="off">
                     </label>
                     <label>Artista
-                        <input name="artista" maxlength="150" autocomplete="off">
+                        <input name="artista" class="form-control" maxlength="150" autocomplete="off">
                     </label>
                     <div class="campo-largo analise">
                         <button type="button" id="botao-analisar" class="botao-leve">Analisar cifra</button>
                         <p id="resultado-analise" class="dica">O tom detectado aparece aqui para você conferir.</p>
                     </div>
                     <label>Tom (vazio = detectar)
-                        <input name="tom" maxlength="4" autocomplete="off" placeholder="G, Em, Bb…">
+                        <input name="tom" class="form-control" maxlength="4" autocomplete="off" placeholder="G, Em, Bb…">
                     </label>
                     <label>Ritmo
-                        <input name="ritmo" maxlength="40" autocomplete="off" placeholder="xote, vaneira…">
+                        <input name="ritmo" class="form-control" maxlength="40" autocomplete="off" placeholder="xote, vaneira…">
                     </label>
                     <label>Andamento (bpm)
-                        <input name="bpm" type="number" min="0" max="400">
+                        <input name="bpm" class="form-control" type="number" min="0" max="400">
                     </label>
                     <button type="submit" class="botao-forte">Salvar música</button>
                 </form>
             </details>
         </section>
 
-        <section class="folha" aria-labelledby="titulo-folha">
-            <h2 id="titulo-folha">Folha do show</h2>
-            <form id="form-repertorio" class="folha-controle">
-                <label>Abertura
-                    <select id="abertura" required></select>
-                </label>
-                <label>Músicas
-                    <input id="quantidade" type="number" min="1" max="100" value="6" required>
-                </label>
-                <button type="submit" class="botao-forte">Sugerir repertório</button>
-            </form>
-            <p id="folha-vazia" class="dica">Escolha a abertura e peça a sugestão. Cada música vem com o motivo da emenda.</p>
-            <ol id="lista-folha" class="lista-folha"></ol>
-        </section>
+        <div class="col-lg-7">
+            <section class="folha" aria-labelledby="titulo-folha">
+                <div class="folha-cabecalho">
+                    <h2 id="titulo-folha">Folha do show</h2>
+                    <!-- Dropdown do Bootstrap: baixa a folha como arquivo, gerado pelo Java. -->
+                    <div id="baixar" class="dropdown" hidden>
+                        <button type="button" class="botao-leve dropdown-toggle" data-bs-toggle="dropdown"
+                            aria-expanded="false">Baixar folha</button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a id="baixar-txt" class="dropdown-item" href="#" download>Texto para imprimir (.txt)</a></li>
+                            <li><a id="baixar-json" class="dropdown-item" href="#" download>Dados (.json)</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <form id="form-repertorio" class="folha-controle">
+                    <label>Abertura
+                        <select id="abertura" class="form-select" required></select>
+                    </label>
+                    <label>Músicas
+                        <input id="quantidade" class="form-control" type="number" min="1" max="100" value="6" required>
+                    </label>
+                    <button type="submit" class="botao-forte">Sugerir repertório</button>
+                </form>
+                <p id="folha-vazia" class="dica">Escolha a abertura e peça a sugestão. Cada música vem com o motivo da emenda.</p>
+                <ol id="lista-folha" class="lista-folha"></ol>
+            </section>
+        </div>
     </main>
 
+    <!-- Modal do Bootstrap: confirma antes de excluir. -->
+    <div id="modal-excluir" class="modal fade" tabindex="-1" aria-labelledby="titulo-excluir" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content cartao-modal">
+                <div class="modal-header">
+                    <h2 id="titulo-excluir" class="modal-title">Excluir música</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <p id="texto-excluir" class="modal-body m-0"></p>
+                <div class="modal-footer">
+                    <button type="button" class="botao-leve" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="confirmar-excluir" class="botao-forte botao-forte-perigo">Excluir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/vendor/bootstrap.bundle.min.js" defer></script>
     <script src="/app.js" defer></script>
 </body>
 </html>

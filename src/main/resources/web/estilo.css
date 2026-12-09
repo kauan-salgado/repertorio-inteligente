@@ -22,7 +22,7 @@
 * { box-sizing: border-box; }
 
 body {
-    margin: 0;
+    margin: 0; overflow-x: hidden;
     padding: var(--espaco-secao);
     background:
         radial-gradient(circle at 12% 8%, oklch(96% 0.04 90 / 0.9), transparent 45%),
@@ -44,16 +44,13 @@ h1, h2 { font-family: var(--fonte-cartaz); margin: 0; line-height: 1; }
 .topo h1 em { font-style: normal; color: var(--cor-brasa); display: block; }
 .topo-frase { max-width: 36rem; margin: 1rem 0 0; font-size: 1.1rem; color: var(--cor-tinta-suave); }
 
-/* Fica preso no alto da janela para ser visto mesmo com a página rolada. */
+/* Toast do Bootstrap com cara de bilhete: preso no alto da janela, visível mesmo com a página rolada. */
 .aviso {
-    position: fixed; top: 1rem; left: 50%; z-index: 10; width: min(40rem, calc(100% - 2rem));
-    margin: 0; padding: 0.8rem 1rem; border-left: 6px solid var(--cor-mata);
-    background: var(--cor-folha); font-weight: 600; transform: translateX(-50%);
+    width: min(40rem, calc(100vw - 2rem)); border: 0; border-left: 6px solid var(--cor-mata); border-radius: 3px;
+    background: var(--cor-folha); color: var(--cor-tinta); font-weight: 600;
     box-shadow: 4px 5px 0 oklch(24% 0.035 50 / 0.25);
 }
-.aviso.erro { border-color: var(--cor-erro); color: var(--cor-erro); }
-
-.palco { display: grid; gap: var(--espaco-secao); grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+.aviso.erro { border-left-color: var(--cor-erro); color: var(--cor-erro); }
 
 h2 { font-size: 1.6rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .dica { margin: 0.4rem 0 1rem; color: var(--cor-tinta-suave); font-size: 0.92rem; }
@@ -94,11 +91,17 @@ button:active { transform: translateY(1px); }
 
 /* Formulários */
 label { display: grid; gap: 0.25rem; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-input, select, textarea {
-    width: 100%; padding: 0.55rem 0.65rem; border: 1.5px solid var(--cor-tinta); border-radius: 3px;
-    background: var(--cor-folha); color: var(--cor-tinta); font: 1rem var(--fonte-texto);
+/* Campos do Bootstrap (form-control, form-select) no traço do cartaz. */
+.form-control, .form-select {
+    border: 1.5px solid var(--cor-tinta); border-radius: 3px;
+    background-color: var(--cor-folha); color: var(--cor-tinta); font: 1rem var(--fonte-texto);
+    text-transform: none; letter-spacing: normal;
 }
-textarea { font-family: var(--fonte-acorde); font-size: 0.9rem; resize: vertical; }
+.form-control:focus, .form-select:focus {
+    border-color: var(--cor-brasa); box-shadow: 0 0 0 0.2rem oklch(58% 0.17 42 / 0.25);
+    background-color: var(--cor-folha); color: var(--cor-tinta);
+}
+textarea.form-control { font-family: var(--fonte-acorde); font-size: 0.9rem; resize: vertical; }
 
 .cadastro { margin-top: 1.75rem; border: 2px solid var(--cor-tinta); background: oklch(96% 0.03 88); }
 .cadastro summary { padding: 0.8rem 1rem; font: 700 1.05rem var(--fonte-cartaz); cursor: pointer; }
@@ -119,6 +122,18 @@ textarea { font-family: var(--fonte-acorde); font-size: 0.9rem; resize: vertical
     content: ""; position: absolute; top: -0.9rem; left: 50%; width: 6.5rem; height: 1.7rem;
     background: oklch(86% 0.09 85 / 0.85); transform: translateX(-50%) rotate(-2deg);
 }
+.folha-cabecalho { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.dropdown-menu { border: 2px solid var(--cor-tinta); border-radius: 3px; background: var(--cor-folha); box-shadow: 4px 5px 0 oklch(24% 0.035 50 / 0.2); }
+.dropdown-item { color: var(--cor-tinta); font-weight: 600; }
+.dropdown-item:hover, .dropdown-item:focus { background: var(--cor-tinta); color: var(--cor-folha); }
+
+/* Modal do Bootstrap como folha de papel. */
+.cartao-modal { border: 2px solid var(--cor-tinta); border-radius: 3px; background: var(--cor-folha); box-shadow: 8px 10px 0 oklch(24% 0.035 50 / 0.3); }
+.cartao-modal .modal-header, .cartao-modal .modal-footer { border-color: var(--cor-linha); }
+.cartao-modal h2 { font-size: 1.3rem; }
+.botao-forte-perigo { background: var(--cor-erro); }
+.botao-forte-perigo:hover { background: oklch(40% 0.17 27); }
+
 .folha-controle { display: grid; grid-template-columns: 1fr 6rem auto; gap: 0.8rem; align-items: end; margin: 1rem 0; }
 .lista-folha { list-style: none; margin: 0; padding: 0; counter-reset: passo; }
 .passo {
@@ -139,9 +154,12 @@ textarea { font-family: var(--fonte-acorde); font-size: 0.9rem; resize: vertical
 
 @keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
 
-@media (max-width: 860px) {
-    .palco { grid-template-columns: 1fr; }
+/* Abaixo de 992px o grid do Bootstrap empilha as colunas (col-lg-*). */
+@media (max-width: 991.98px) {
     .folha { position: static; transform: none; }
+}
+
+@media (max-width: 860px) {
     .folha-controle, .cadastro-form { grid-template-columns: 1fr; }
 }
 

@@ -1,0 +1,7 @@
+# Configuração para o Render (render.com) criar o site sozinho a partir deste repositório.
+services:
+  - type: web
+    name: repertorio-inteligente
+    runtime: docker
+    plan: free
+    healthCheckPath: /

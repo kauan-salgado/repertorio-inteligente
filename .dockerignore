@@ -1,0 +1,7 @@
+target/
+.git/
+.env
+.claude/
+*.md
+docs/
+abrir.sh

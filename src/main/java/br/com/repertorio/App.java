@@ -1,6 +1,8 @@
 package br.com.repertorio;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Scanner;
@@ -12,6 +14,12 @@ public final class App {
     private static final String USUARIO_PADRAO = "repertorio";
     private static final String PORTA_PADRAO = "8090";
     private static final String MODO_TERMINAL = "terminal";
+    private static final String MODO_MYSQL = "mysql";
+    private static final String MODO_DEMONSTRACAO = "demo";
+    private static final List<String> SCRIPTS_DE_DEMONSTRACAO =
+            List.of("/banco/exemplos.sql", "/banco/repertorio-show-sertanejo.sql");
+    private static final int LIMITE_DA_DEMONSTRACAO = 500;
+    private static final String ARQUIVO_DA_FOLHA = "folha-do-show.txt";
     private static final String FIM_DA_CIFRA = ".";
     private static final int SUGESTOES_DE_EMENDA = 5;
 
@@ -19,6 +27,7 @@ public final class App {
     private final MusicaRepository musicas;
     private final AvaliadorDeCompatibilidade avaliador = new AvaliadorDeCompatibilidade();
     private final SugestorDeRepertorio sugestor = new SugestorDeRepertorio(avaliador);
+    private List<SugestorDeRepertorio.Passo> ultimoRepertorio = List.of();
 
     App(Scanner teclado, MusicaRepository musicas) {
         this.teclado = teclado;
@@ -26,13 +35,14 @@ public final class App {
     }
 
     public static void main(String[] args) {
-        String senha = System.getenv("REPERTORIO_DB_SENHA");
-        if (senha == null || senha.isBlank()) {
+        Optional<MusicaRepository> escolhido = variavel("REPERTORIO_MODO", MODO_MYSQL).equals(MODO_DEMONSTRACAO)
+                ? Optional.of(repositorioDeDemonstracao())
+                : repositorioMySql();
+        if (escolhido.isEmpty()) {
             System.out.println("Defina a variável REPERTORIO_DB_SENHA antes de abrir o programa (veja o README).");
             return;
         }
-        MusicaRepository repositorio = new MusicaRepositoryMySql(
-                variavel("REPERTORIO_DB_URL", URL_PADRAO), variavel("REPERTORIO_DB_USUARIO", USUARIO_PADRAO), senha);
+        MusicaRepository repositorio = escolhido.get();
         boolean pediuTerminal = args.length > 0 && args[0].equals(MODO_TERMINAL);
         if (pediuTerminal) {
             try (Scanner teclado = new Scanner(System.in)) {
@@ -43,10 +53,32 @@ public final class App {
         abrirSite(repositorio);
     }
 
+    private static Optional<MusicaRepository> repositorioMySql() {
+        String senha = System.getenv("REPERTORIO_DB_SENHA");
+        if (senha == null || senha.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(new MusicaRepositoryMySql(
+                variavel("REPERTORIO_DB_URL", URL_PADRAO), variavel("REPERTORIO_DB_USUARIO", USUARIO_PADRAO), senha));
+    }
+
+    /** Versão hospedada: sem MySQL, carrega na memória as mesmas músicas dos scripts do banco. */
+    private static MusicaRepository repositorioDeDemonstracao() {
+        List<Musica> iniciais = new ArrayList<>();
+        for (String script : SCRIPTS_DE_DEMONSTRACAO) {
+            iniciais.addAll(CargaDeMusicas.doRecurso(script));
+        }
+        System.out.println("Modo demonstração: " + iniciais.size() + " músicas na memória.");
+        return new MusicaRepositoryEmMemoria(iniciais, LIMITE_DA_DEMONSTRACAO);
+    }
+
     private static void abrirSite(MusicaRepository repositorio) {
-        int porta = Integer.parseInt(variavel("REPERTORIO_PORTA", PORTA_PADRAO));
+        // Serviços de hospedagem informam a porta pela variável PORT; aí o site precisa aceitar acessos de fora.
+        String portaDaHospedagem = System.getenv("PORT");
+        boolean hospedado = portaDaHospedagem != null && !portaDaHospedagem.isBlank();
+        int porta = Integer.parseInt(hospedado ? portaDaHospedagem : variavel("REPERTORIO_PORTA", PORTA_PADRAO));
         try {
-            new ServidorWeb(new ApiDoRepertorio(repositorio), porta).iniciar();
+            new ServidorWeb(new ApiDoRepertorio(repositorio), porta, hospedado).iniciar();
             System.out.println("Repertório Inteligente no ar. Abra http://localhost:" + porta + " no navegador.");
             System.out.println("Para encerrar, aperte Ctrl+C.");
         } catch (IOException erro) {
@@ -79,6 +111,7 @@ public final class App {
         System.out.println("3 - Sugerir repertório");
         System.out.println("4 - Ver o que emenda bem com uma música");
         System.out.println("5 - Excluir música");
+        System.out.println("6 - Salvar o último repertório em arquivo (" + ARQUIVO_DA_FOLHA + ")");
         System.out.println("0 - Sair");
     }
 
@@ -89,6 +122,7 @@ public final class App {
             case "3" -> sugerirRepertorio();
             case "4" -> mostrarEmendas();
             case "5" -> excluir();
+            case "6" -> salvarFolha();
             case "0" -> {
                 return false;
             }
@@ -149,6 +183,7 @@ public final class App {
         Musica abertura = escolherMusica("Número da música de abertura");
         int quantidade = perguntarNumero("Quantas músicas no repertório", 10);
         List<SugestorDeRepertorio.Passo> repertorio = sugestor.sugerir(abertura, musicas.listar(), quantidade);
+        ultimoRepertorio = repertorio;
         System.out.println();
         System.out.println("----- REPERTÓRIO SUGERIDO -----");
         int posicao = 1;
@@ -156,6 +191,19 @@ public final class App {
             System.out.println(posicao + ". " + descrever(passo.musica()));
             System.out.println("     " + textoDosMotivos(passo.compatibilidade()));
             posicao++;
+        }
+    }
+
+    private void salvarFolha() {
+        if (ultimoRepertorio.isEmpty()) {
+            System.out.println("Peça uma sugestão de repertório (opção 3) antes de salvar.");
+            return;
+        }
+        try {
+            Path salvo = FolhaDoShow.salvar(ultimoRepertorio, Path.of(ARQUIVO_DA_FOLHA));
+            System.out.println("Folha do show salva em " + salvo);
+        } catch (IOException erro) {
+            System.out.println("Não foi possível salvar o arquivo: " + erro.getMessage());
         }
     }
 

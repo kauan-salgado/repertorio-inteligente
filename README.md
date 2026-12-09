@@ -30,18 +30,43 @@ Pontuação de cada emenda:
 | Tom vizinho no círculo de quintas | 15 |
 | Andamento parecido (até 10 bpm) | 10 |
 
+4. **Baixa a folha do show** em `.txt` (para imprimir) ou `.json` (dados), pelo site ou pelo menu de terminal.
+
 ## Conteúdos do curso usados
 
-- Programação orientada a objetos: `Musica`, `Acorde`, `Tom`, `SugestorDeRepertorio`, interface `MusicaRepository`.
-- Coleções: `List`, `Map` e `Set` na leitura da cifra e na montagem do repertório.
-- Banco de dados: CRUD no MySQL com JDBC e `PreparedStatement`.
-- Terminal: menu com `Scanner`, `while` e `switch`.
-- Site: servidor HTTP do próprio Java (`ServidorWeb`), API em JSON (`ApiDoRepertorio`) e página em HTML, CSS e JavaScript (`src/main/resources/web`), sem framework.
-- Testes automatizados com JUnit (38 testes).
+| Conteúdo | Onde aparece |
+|---|---|
+| Lógica: variáveis, `if`, laços, `switch` | Leitura da cifra (`LeitorDeCifra`), pontuação (`AvaliadorDeCompatibilidade`), menu do terminal (`App`) |
+| Entrada e saída com `Scanner` | Menu de terminal: `Scanner`, `while (continuar)` e `switch` de opções, como na calculadora da apostila |
+| Orientação a objetos | Classes e records `Musica`, `Acorde`, `Tom`, `Compatibilidade`; interface `MusicaRepository` com duas implementações |
+| Coleções | `List`, `Map` e `Set` na cifra, no repertório e no repositório em memória |
+| Arquivos `.txt` e `.json` | `FolhaDoShow` grava `folha-do-show.txt` (opção 6 do terminal); o site baixa a folha em `.txt` ou `.json` |
+| Banco de dados (SQL) | `banco/schema.sql` cria a tabela; `banco/*.sql` inserem as músicas; CRUD no MySQL com JDBC e `PreparedStatement` |
+| HTML e CSS | `src/main/resources/web/index.html` e `estilo.css` |
+| Bootstrap | Grid de colunas, formulários, Toast (avisos), Modal (confirmar exclusão) e Dropdown (baixar folha) |
+| JavaScript | `app.js`: busca os dados na API com `fetch`, monta a lista e controla os componentes do Bootstrap |
+| Testes | 44 testes automatizados com JUnit |
+
+## Versão na internet (demonstração)
+
+O site pode ser publicado no [Render](https://render.com) direto deste repositório, sem instalar nada
+em outro computador. Nessa versão não há MySQL: o programa carrega na memória as mesmas músicas
+dos scripts `banco/exemplos.sql` e `banco/repertorio-show-sertanejo.sql`.
+Cadastros e exclusões feitos lá valem até o servidor reiniciar; depois o acervo volta ao original.
+
+- `Dockerfile`: compila, roda os testes e gera um `.jar` único; liga o modo demonstração (`REPERTORIO_MODO=demo`).
+- `render.yaml`: diz ao Render para usar o `Dockerfile`, no plano gratuito.
+
+Para rodar a mesma versão no computador, com Docker:
+
+```bash
+docker build -t repertorio-demo . && docker run --rm -p 8090:8090 repertorio-demo
+```
 
 ## Como rodar
 
-Precisa de Java 21 ou mais novo, Maven e Docker.
+Precisa de Java 21 ou mais novo, Maven e Docker. Sem MySQL, dá para abrir no modo demonstração:
+`REPERTORIO_MODO=demo mvn -q compile exec:java`.
 
 **Jeito rápido (macOS):** um comando liga o Docker e o banco e sobe o site em <http://localhost:8090>.
 Na primeira vez ele cria o banco com as músicas de exemplo e guarda a senha local no arquivo `.env`,

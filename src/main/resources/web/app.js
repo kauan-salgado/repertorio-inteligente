@@ -1,11 +1,17 @@
 'use strict';
 
-const TEMPO_DO_AVISO_MS = 6000;
 const MOTIVOS_FORTES = ['mesma sequência', 'mesmo tom', 'tom relativo'];
 const SEM_LIGACAO = 'sem ligação harmônica forte';
 
 const elementos = {
     aviso: document.getElementById('aviso'),
+    avisoTexto: document.getElementById('aviso-texto'),
+    modalExcluir: document.getElementById('modal-excluir'),
+    textoExcluir: document.getElementById('texto-excluir'),
+    confirmarExcluir: document.getElementById('confirmar-excluir'),
+    baixar: document.getElementById('baixar'),
+    baixarTxt: document.getElementById('baixar-txt'),
+    baixarJson: document.getElementById('baixar-json'),
     contagem: document.getElementById('contagem-acervo'),
     acervo: document.getElementById('lista-acervo'),
     formCadastro: document.getElementById('form-cadastro'),
@@ -19,7 +25,9 @@ const elementos = {
     folha: document.getElementById('lista-folha'),
 };
 
-let temporizadorDoAviso = null;
+// Componentes do Bootstrap controlados pelo JavaScript.
+const toastDoAviso = bootstrap.Toast.getOrCreateInstance(elementos.aviso);
+const modalDeExclusao = bootstrap.Modal.getOrCreateInstance(elementos.modalExcluir);
 
 async function pedir(caminho, opcoes) {
     let resposta;
@@ -47,11 +55,31 @@ function criar(tag, classe, texto) {
 }
 
 function avisar(mensagem, ehErro = false) {
-    elementos.aviso.textContent = mensagem;
+    elementos.avisoTexto.textContent = mensagem;
     elementos.aviso.classList.toggle('erro', ehErro);
-    elementos.aviso.hidden = false;
-    clearTimeout(temporizadorDoAviso);
-    temporizadorDoAviso = setTimeout(() => { elementos.aviso.hidden = true; }, TEMPO_DO_AVISO_MS);
+    toastDoAviso.show();
+}
+
+/**
+ * Abre o modal de confirmação e espera a resposta.
+ * @param {string} mensagem
+ * @returns {Promise<boolean>} verdadeiro se a pessoa confirmou
+ */
+function confirmar(mensagem) {
+    elementos.textoExcluir.textContent = mensagem;
+    return new Promise((resolver) => {
+        let confirmou = false;
+        const aoConfirmar = () => {
+            confirmou = true;
+            modalDeExclusao.hide();
+        };
+        elementos.confirmarExcluir.addEventListener('click', aoConfirmar, { once: true });
+        elementos.modalExcluir.addEventListener('hidden.bs.modal', () => {
+            elementos.confirmarExcluir.removeEventListener('click', aoConfirmar);
+            resolver(confirmou);
+        }, { once: true });
+        modalDeExclusao.show();
+    });
 }
 
 /** Roda uma ação e mostra o erro na tela em vez de deixar passar em silêncio. */
@@ -134,17 +162,27 @@ function itemDaFolha(passo, posicao) {
     return item;
 }
 
-function mostrarNaFolha(titulo, passos) {
+/**
+ * @param {string} titulo
+ * @param {Array} passos
+ * @param {URLSearchParams | null} consultaParaBaixar quando há repertório, os links de download usam esta consulta
+ */
+function mostrarNaFolha(titulo, passos, consultaParaBaixar = null) {
     elementos.tituloFolha.textContent = titulo;
     elementos.folhaVazia.hidden = passos.length > 0;
     elementos.folha.replaceChildren(...passos.map(itemDaFolha));
+    elementos.baixar.hidden = consultaParaBaixar === null;
+    if (consultaParaBaixar) {
+        elementos.baixarTxt.href = `/api/folha?${consultaParaBaixar}&formato=txt`;
+        elementos.baixarJson.href = `/api/folha?${consultaParaBaixar}&formato=json`;
+    }
 }
 
 async function sugerirRepertorio(idDaAbertura) {
     elementos.abertura.value = idDaAbertura;
     const consulta = new URLSearchParams({ abertura: idDaAbertura, quantidade: elementos.quantidade.value });
     const passos = await pedir(`/api/repertorio?${consulta}`);
-    mostrarNaFolha('Folha do show', passos);
+    mostrarNaFolha('Folha do show', passos, consulta);
 }
 
 async function mostrarEmendas(musica) {
@@ -153,7 +191,8 @@ async function mostrarEmendas(musica) {
 }
 
 async function excluir(musica) {
-    if (!window.confirm(`Excluir “${musica.titulo}” do acervo? Não dá para desfazer.`)) return;
+    const confirmou = await confirmar(`Excluir “${musica.titulo}” do acervo? Não dá para desfazer.`);
+    if (!confirmou) return;
     await enviar('/api/excluir', { id: musica.id });
     await carregarAcervo();
     avisar(`“${musica.titulo}” foi excluída.`);

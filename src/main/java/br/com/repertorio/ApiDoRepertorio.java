@@ -63,12 +63,19 @@ public final class ApiDoRepertorio {
     }
 
     public String repertorio(long idDaAbertura, int quantidade) {
+        return Json.lista(passos(idDaAbertura, quantidade).stream().map(ApiDoRepertorio::passoEmJson).toList());
+    }
+
+    /** O mesmo repertório, como folha de texto para baixar. */
+    public String repertorioEmTexto(long idDaAbertura, int quantidade) {
+        return FolhaDoShow.emTexto(passos(idDaAbertura, quantidade));
+    }
+
+    private List<SugestorDeRepertorio.Passo> passos(long idDaAbertura, int quantidade) {
         if (quantidade < 1 || quantidade > QUANTIDADE_MAXIMA) {
             throw new IllegalArgumentException("A quantidade vai de 1 a " + QUANTIDADE_MAXIMA + " músicas.");
         }
-        List<SugestorDeRepertorio.Passo> passos =
-                sugestor.sugerir(buscar(idDaAbertura), musicas.listar(), quantidade);
-        return Json.lista(passos.stream().map(ApiDoRepertorio::passoEmJson).toList());
+        return sugestor.sugerir(buscar(idDaAbertura), musicas.listar(), quantidade);
     }
 
     /** As músicas que melhor emendam depois da música informada. */

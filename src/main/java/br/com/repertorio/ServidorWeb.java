@@ -10,24 +10,43 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 
-/** Servidor da página. Atende só o próprio computador (localhost). */
+/**
+ * Servidor da página. No computador, atende só ele mesmo (localhost);
+ * hospedado na internet, atende qualquer endereço.
+ */
 public final class ServidorWeb {
 
     private static final int LIMITE_DO_CORPO_EM_BYTES = 200_000;
     private static final String TIPO_JSON = "application/json; charset=utf-8";
+    private static final String PASTA_DO_BOOTSTRAP = "/META-INF/resources/webjars/bootstrap/" + versaoDoBootstrap();
+    /** Endereço na página → arquivo dentro do programa. */
     private static final Map<String, String> ARQUIVOS = Map.of(
-            "/", "index.html", "/estilo.css", "estilo.css", "/app.js", "app.js");
+            "/", "/web/index.html",
+            "/estilo.css", "/web/estilo.css",
+            "/app.js", "/web/app.js",
+            "/vendor/bootstrap.min.css", PASTA_DO_BOOTSTRAP + "/css/bootstrap.min.css",
+            "/vendor/bootstrap.bundle.min.js", PASTA_DO_BOOTSTRAP + "/js/bootstrap.bundle.min.js");
     private static final Map<String, String> TIPOS = Map.of(
-            "index.html", "text/html; charset=utf-8",
-            "estilo.css", "text/css; charset=utf-8",
-            "app.js", "text/javascript; charset=utf-8");
+            ".html", "text/html; charset=utf-8",
+            ".css", "text/css; charset=utf-8",
+            ".js", "text/javascript; charset=utf-8");
 
-    private record Resposta(int status, String tipo, byte[] corpo) {
+    /** @param nomeParaBaixar quando preenchido, o navegador salva a resposta como arquivo com esse nome */
+    private record Resposta(int status, String tipo, byte[] corpo, String nomeParaBaixar) {
+
+        Resposta(int status, String tipo, byte[] corpo) {
+            this(status, tipo, corpo, null);
+        }
 
         static Resposta json(int status, String corpo) {
             return new Resposta(status, TIPO_JSON, corpo.getBytes(StandardCharsets.UTF_8));
+        }
+
+        static Resposta arquivoParaBaixar(String nome, String tipo, String conteudo) {
+            return new Resposta(200, tipo, conteudo.getBytes(StandardCharsets.UTF_8), nome);
         }
 
         static Resposta erro(int status, String mensagem) {
@@ -37,14 +56,19 @@ public final class ServidorWeb {
 
     private final ApiDoRepertorio api;
     private final int porta;
+    private final boolean aceitarAcessosDeFora;
 
-    public ServidorWeb(ApiDoRepertorio api, int porta) {
+    public ServidorWeb(ApiDoRepertorio api, int porta, boolean aceitarAcessosDeFora) {
         this.api = api;
         this.porta = porta;
+        this.aceitarAcessosDeFora = aceitarAcessosDeFora;
     }
 
     public void iniciar() throws IOException {
-        HttpServer servidor = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), porta), 0);
+        InetSocketAddress endereco = aceitarAcessosDeFora
+                ? new InetSocketAddress(porta)
+                : new InetSocketAddress(InetAddress.getLoopbackAddress(), porta);
+        HttpServer servidor = HttpServer.create(endereco, 0);
         servidor.createContext("/", this::atender);
         servidor.start();
     }
@@ -81,7 +105,21 @@ public final class ServidorWeb {
             case "/api/repertorio" -> Resposta.json(200, api.repertorio(
                     numero(consulta, "abertura"), (int) numero(consulta, "quantidade")));
             case "/api/emendas" -> Resposta.json(200, api.emendas(numero(consulta, "id")));
+            case "/api/folha" -> folhaParaBaixar(consulta);
             default -> arquivo(caminho);
+        };
+    }
+
+    /** A folha do show como arquivo: formato=txt (texto para imprimir) ou formato=json (dados). */
+    private Resposta folhaParaBaixar(Map<String, String> consulta) {
+        long abertura = numero(consulta, "abertura");
+        int quantidade = (int) numero(consulta, "quantidade");
+        return switch (consulta.getOrDefault("formato", "txt")) {
+            case "txt" -> Resposta.arquivoParaBaixar("folha-do-show.txt", "text/plain; charset=utf-8",
+                    api.repertorioEmTexto(abertura, quantidade));
+            case "json" -> Resposta.arquivoParaBaixar("folha-do-show.json", TIPO_JSON,
+                    api.repertorio(abertura, quantidade));
+            default -> throw new IllegalArgumentException("Formato desconhecido: use txt ou json.");
         };
     }
 
@@ -94,10 +132,11 @@ public final class ServidorWeb {
         };
     }
 
-    /** Recusa envio vindo de outro site aberto no navegador. */
-    private void exigirMesmaOrigem(HttpExchange troca) {
+    /** Recusa envio vindo de outro site aberto no navegador: a origem tem que ser o próprio endereço do site. */
+    private static void exigirMesmaOrigem(HttpExchange troca) {
         String origem = troca.getRequestHeaders().getFirst("Origin");
-        Set<String> permitidas = Set.of("http://localhost:" + porta, "http://127.0.0.1:" + porta);
+        String endereco = troca.getRequestHeaders().getFirst("Host");
+        Set<String> permitidas = endereco == null ? Set.of() : Set.of("http://" + endereco, "https://" + endereco);
         if (origem != null && !permitidas.contains(origem)) {
             throw new IllegalArgumentException("Envio recusado: veio de outra página.");
         }
@@ -140,15 +179,29 @@ public final class ServidorWeb {
     }
 
     private static Resposta arquivo(String caminho) throws IOException {
-        String nome = ARQUIVOS.get(caminho);
-        if (nome == null) {
+        String recurso = ARQUIVOS.get(caminho);
+        if (recurso == null) {
             return Resposta.erro(404, "Endereço não encontrado.");
         }
-        try (InputStream entrada = ServidorWeb.class.getResourceAsStream("/web/" + nome)) {
+        try (InputStream entrada = ServidorWeb.class.getResourceAsStream(recurso)) {
             if (entrada == null) {
-                return Resposta.erro(500, "Arquivo da página não encontrado: " + nome);
+                return Resposta.erro(500, "Arquivo da página não encontrado: " + caminho);
             }
-            return new Resposta(200, TIPOS.get(nome), entrada.readAllBytes());
+            String extensao = recurso.substring(recurso.lastIndexOf('.'));
+            return new Resposta(200, TIPOS.get(extensao), entrada.readAllBytes());
+        }
+    }
+
+    /** O Maven grava a versão do Bootstrap em versoes.properties na hora de compilar. */
+    private static String versaoDoBootstrap() {
+        try (InputStream entrada = ServidorWeb.class.getResourceAsStream("/versoes.properties")) {
+            Properties versoes = new Properties();
+            if (entrada != null) {
+                versoes.load(entrada);
+            }
+            return versoes.getProperty("bootstrap.versao", "desconhecida");
+        } catch (IOException erro) {
+            throw new IllegalStateException("Não foi possível ler versoes.properties", erro);
         }
     }
 
@@ -158,6 +211,10 @@ public final class ServidorWeb {
         troca.getResponseHeaders().set("X-Frame-Options", "DENY");
         troca.getResponseHeaders().set("Content-Security-Policy", "default-src 'self'");
         troca.getResponseHeaders().set("Cache-Control", "no-store");
+        if (resposta.nomeParaBaixar() != null) {
+            troca.getResponseHeaders().set("Content-Disposition",
+                    "attachment; filename=\"" + resposta.nomeParaBaixar() + "\"");
+        }
         troca.sendResponseHeaders(resposta.status(), resposta.corpo().length);
         try (var saida = troca.getResponseBody()) {
             saida.write(resposta.corpo());
