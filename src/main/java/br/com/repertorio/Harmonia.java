@@ -20,10 +20,6 @@ public final class Harmonia {
     private Harmonia() {
     }
 
-    /**
-     * Converte os acordes em graus do tom (G D Em C em Sol vira I, V, vi, IV).
-     * Tom menor usa o maior relativo, para Em e G darem os mesmos graus.
-     */
     /** Sobe (ou desce, se negativo) todos os acordes o mesmo número de semitons. */
     public static List<Acorde> transpor(List<Acorde> acordes, int semitons) {
         return acordes.stream()
@@ -32,6 +28,10 @@ public final class Harmonia {
                 .toList();
     }
 
+    /**
+     * Converte os acordes em graus do tom (G D Em C em Sol vira I, V, vi, IV).
+     * Tom menor usa o maior relativo, para Em e G darem os mesmos graus.
+     */
     public static List<String> graus(List<Acorde> acordes, Tom tom) {
         return acordes.stream().map(acorde -> grau(acorde, tom.tonicaDoMaiorRelativo())).toList();
     }

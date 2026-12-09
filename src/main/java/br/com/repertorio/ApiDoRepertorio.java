@@ -45,8 +45,8 @@ public final class ApiDoRepertorio {
         return Json.objeto(campos);
     }
 
-    /** Campos esperados: titulo, artista, cifra, tom (vazio = detectar), ritmo e bpm. */
     /**
+     * Campos esperados: titulo, artista, cifra, tom (vazio = detectar), ritmo e bpm.
      * Cadastra a música. Se já existe uma com o mesmo título (sem contar acento nem maiúscula),
      * ela é atualizada: a cifra entra no lugar e os acordes vão para o tom em que ela é tocada no show.
      */
