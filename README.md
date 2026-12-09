@@ -26,8 +26,8 @@ Pontuação de cada emenda:
 | Mesma sequência de acordes | 50 |
 | Mesmo tom | 35 |
 | Tom relativo (Sol maior e Mi menor) | 30 |
+| Mesmo ritmo | 30 |
 | Tom vizinho no círculo de quintas | 15 |
-| Mesmo ritmo | 10 |
 | Andamento parecido (até 10 bpm) | 10 |
 
 ## Conteúdos do curso usados
@@ -37,7 +37,7 @@ Pontuação de cada emenda:
 - Banco de dados: CRUD no MySQL com JDBC e `PreparedStatement`.
 - Terminal: menu com `Scanner`, `while` e `switch`.
 - Site: servidor HTTP do próprio Java (`ServidorWeb`), API em JSON (`ApiDoRepertorio`) e página em HTML, CSS e JavaScript (`src/main/resources/web`), sem framework.
-- Testes automatizados com JUnit (36 testes).
+- Testes automatizados com JUnit (38 testes).
 
 ## Como rodar
 

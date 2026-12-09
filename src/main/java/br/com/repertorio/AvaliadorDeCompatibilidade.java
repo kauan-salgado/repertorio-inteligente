@@ -10,7 +10,8 @@ public final class AvaliadorDeCompatibilidade {
     static final int PONTOS_MESMO_TOM = 35;
     static final int PONTOS_TOM_RELATIVO = 30;
     static final int PONTOS_TOM_VIZINHO = 15;
-    static final int PONTOS_MESMO_RITMO = 10;
+    /** Em baile, trocar de ritmo quebra a pista mais do que ir para um tom vizinho. */
+    static final int PONTOS_MESMO_RITMO = 30;
     static final int PONTOS_ANDAMENTO_PARECIDO = 10;
     static final int DIFERENCA_MAXIMA_DE_BPM = 10;
 

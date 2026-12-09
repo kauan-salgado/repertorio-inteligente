@@ -60,6 +60,16 @@ class SugestorDeRepertorioTest {
     }
 
     @Test
+    void mesmoRitmoValeMaisQueTomVizinho() {
+        Musica atual = musica(1, "G", "xote", 0, "G C D G");
+        Musica mesmoRitmoTomDistante = musica(2, "A", "xote", 0, "A F#m D E");
+        Musica outroRitmoTomVizinho = musica(3, "D", "vaneira", 0, "D Bm G A");
+
+        assertTrue(avaliador.avaliar(atual, mesmoRitmoTomDistante).pontos()
+                > avaliador.avaliar(atual, outroRitmoTomVizinho).pontos());
+    }
+
+    @Test
     void andamentoDesconhecidoNaoDaPonto() {
         Musica atual = musica(1, "G", "", 0, "G C D G");
         Musica candidata = musica(2, "A", "", 0, "A F#m D E");
