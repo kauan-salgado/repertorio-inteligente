@@ -53,8 +53,9 @@ Pontuação de cada emenda:
 ## Versão na internet (demonstração)
 
 O site pode ser publicado no [Render](https://render.com) direto deste repositório, sem instalar nada
-em outro computador. Nessa versão não há MySQL: o programa carrega na memória as mesmas músicas
-dos scripts `banco/exemplos.sql` e `banco/repertorio-show-sertanejo.sql`.
+em outro computador. Nessa versão não há MySQL: o programa carrega na memória as 99 músicas reais
+do script `banco/repertorio-show-sertanejo.sql`. As músicas inventadas de `banco/exemplos.sql` ficam de fora:
+por terem acordes, ritmo e andamento cadastrados, elas sempre pontuariam mais que as reais, que só têm o tom.
 Cadastros e exclusões feitos lá valem até o servidor reiniciar; depois o acervo volta ao original.
 
 - `Dockerfile`: compila, roda os testes e gera um `.jar` único; liga o modo demonstração (`REPERTORIO_MODO=demo`).

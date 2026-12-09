@@ -16,8 +16,8 @@ public final class App {
     private static final String MODO_TERMINAL = "terminal";
     private static final String MODO_MYSQL = "mysql";
     private static final String MODO_DEMONSTRACAO = "demo";
-    private static final List<String> SCRIPTS_DE_DEMONSTRACAO =
-            List.of("/banco/exemplos.sql", "/banco/repertorio-show-sertanejo.sql");
+    /** Só o repertório real: as músicas inventadas de exemplo ganhariam sempre, por terem acordes cadastrados. */
+    private static final List<String> SCRIPTS_DE_DEMONSTRACAO = List.of("/banco/repertorio-show-sertanejo.sql");
     private static final int LIMITE_DA_DEMONSTRACAO = 500;
     private static final String ARQUIVO_DA_FOLHA = "folha-do-show.txt";
     private static final String FIM_DA_CIFRA = ".";
