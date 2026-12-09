@@ -42,7 +42,8 @@ class DemonstracaoTest {
         List<Musica> show = CargaDeMusicas.doRecurso("/banco/repertorio-show-sertanejo.sql");
 
         assertEquals(10, exemplos.size());
-        assertEquals(99, show.size());
+        // O acervo do show cresce quando cifras novas são exportadas; as 99 da lista original nunca saem.
+        assertTrue(show.size() >= 99, "o show tem " + show.size() + " músicas");
     }
 
     @Test
